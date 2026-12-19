@@ -17,6 +17,12 @@ type Entry = {
   searchable: string;
 };
 
+type ImaResult = {
+  media_id?: string;
+  title?: string;
+  highlight_content?: string;
+};
+
 const ACCESS_CODE = "369";
 const modules = ["全部", "识局", "自保", "借力", "站队", "用人", "成事", "退场", "守成", "翻盘"];
 const featuredTitles = ["沛公处置子婴", "郭嘉谏曹操待刘备", "孙膑围魏救赵", "魏文侯礼贤"];
@@ -62,6 +68,10 @@ function preview(text: string, length = 118) {
   return text.length > length ? `${text.slice(0, length)}…` : text;
 }
 
+function imaPreview(text: string, length = 180) {
+  return preview(text.replace(/<[^>]+>/gu, ""), length);
+}
+
 function EntryCard({ entry, rank }: { entry: Entry; rank: number }) {
   return (
     <article className="entry-card">
@@ -93,6 +103,9 @@ export default function Home() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [query, setQuery] = useState("");
   const [activeModule, setActiveModule] = useState("全部");
+  const [imaResults, setImaResults] = useState<ImaResult[]>([]);
+  const [imaLoading, setImaLoading] = useState(false);
+  const [imaError, setImaError] = useState("");
 
   useEffect(() => {
     fetch("/data/entries.json").then((response) => response.json()).then((data: Entry[]) => setEntries(data)).catch(() => setEntries([]));
@@ -120,6 +133,32 @@ export default function Home() {
   }, [activeModule, entries, query]);
 
   const moduleCounts = useMemo(() => Object.fromEntries(modules.slice(1).map((module) => [module, entries.filter((entry) => entry.module === module).length])), [entries]);
+
+  const searchIma = async () => {
+    const trimmedQuery = query.trim();
+    if (!trimmedQuery) {
+      setImaError("先写下你正在迟疑的事");
+      setImaResults([]);
+      return;
+    }
+    setImaLoading(true);
+    setImaError("");
+    try {
+      const response = await fetch("/api/ima/search", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ query: trimmedQuery }),
+      });
+      const data = await response.json() as { results?: ImaResult[]; error?: string };
+      if (!response.ok) throw new Error(data.error || "ima 搜索失败");
+      setImaResults(data.results ?? []);
+    } catch (error) {
+      setImaResults([]);
+      setImaError(error instanceof Error ? error.message : "ima 搜索失败");
+    } finally {
+      setImaLoading(false);
+    }
+  };
 
   if (!unlocked) {
     return (
@@ -159,8 +198,9 @@ export default function Home() {
         </aside>
         <section className="main-column">
           <div className="hero-copy"><p className="eyebrow">写下你正在迟疑的事</p><h1>借千年一鉴，<br /><span>照眼前一步。</span></h1><p>从真实史事中，匹配相似处境、关键抉择与代价，给出一条能执行、能复核，也允许停止的下一步。</p></div>
-          <div className="search-panel"><label htmlFor="search">你正为何事迟疑？</label><div className="search-row"><span className="search-icon" aria-hidden="true">⌕</span><input id="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="例如：项目投入很多却不见效，该坚持还是止损？" /><button type="button" onClick={() => setQuery(query.trim())}>开始问鉴 ↗</button></div><div className="search-meta"><span>本地规则检索 · 原文保存在此浏览器</span><span>{entries.length || 110} 条案例</span></div></div>
+          <div className="search-panel"><label htmlFor="search">你正为何事迟疑？</label><div className="search-row"><span className="search-icon" aria-hidden="true">⌕</span><input id="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="例如：项目投入很多却不见效，该坚持还是止损？" /><button type="button" onClick={() => setQuery(query.trim())}>开始问鉴 ↗</button></div><div className="search-actions"><button type="button" className="ima-button" onClick={searchIma} disabled={imaLoading}>{imaLoading ? "正在问 ima…" : "问 ima 知识库 ↗"}</button></div><div className="search-meta"><span>本地规则检索 · 原文保存在此浏览器</span><span>{entries.length || 110} 条案例</span></div></div>
           <div className="results-heading"><div><p className="eyebrow">{query ? "检索结果" : "先看几条"}</p><h2>{activeModule === "全部" ? "可供借鉴的历史动作" : `${activeModule} · 可供借鉴的历史动作`}</h2></div><span>{query ? `${filteredEntries.length} 条相近案例` : "输入困局开始检索"}</span></div>
+          {(imaError || imaResults.length > 0) && <section className="ima-panel" aria-live="polite"><div className="ima-panel-heading"><span>ima 知识库</span><small>{imaError ? "未完成召回" : `召回 ${imaResults.length} 条`}</small></div>{imaError ? <p className="ima-error">{imaError}</p> : <div className="ima-results">{imaResults.map((result) => <article key={result.media_id || result.title}><strong>{result.title || "未命名资料"}</strong>{result.highlight_content && <p>{imaPreview(result.highlight_content)}</p>}</article>)}</div>}</section>}
           {query && filteredEntries.length === 0 ? <div className="empty-state"><span className="empty-seal">鉴</span><h3>暂时没有直接匹配</h3><p>试试换一种说法，或先从左侧模块进入。这里的检索只基于当前 110 条历史案例。</p></div> : <div className="entry-grid">{filteredEntries.map((entry, index) => <EntryCard key={entry.id} entry={entry} rank={index + 1} />)}</div>}
         </section>
         <aside className="stat-rail"><div className="vertical-mark">以史为鉴<br /><span>照见当下</span></div><div className="stat"><strong>294</strong><span>卷</span><small>司马光编年通史</small></div><div className="stat"><strong>1362</strong><span>年</span><small>上起战国 · 下迄五代</small></div><div className="stat"><strong>110</strong><span>则</span><small>独立深读历史案例</small></div></aside>

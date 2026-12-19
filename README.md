@@ -16,6 +16,25 @@ npm run dev
 npm run build
 ```
 
+## ima 知识库接入
+
+页面通过同源 `/api/ima/search` 代理调用 ima 知识库搜索接口。Client ID、API Key
+和知识库 ID 只在服务端读取，不能使用 `NEXT_PUBLIC_` 前缀，也不要写入前端代码。
+
+1. 在 [ima Agent Interface](https://ima.qq.com/agent-interface) 获取 Client ID 和 API Key。
+2. 复制 `.env.example` 为 `.env.local`，填写：
+
+```bash
+IMA_OPENAPI_CLIENTID=你的ClientID
+IMA_OPENAPI_APIKEY=你的APIKey
+IMA_KNOWLEDGE_BASE_ID=你的知识库ID
+```
+
+3. 重启 `npm run dev`，在页面输入问题并点击“问 ima 知识库”。
+
+代理调用的是 `POST https://ima.qq.com/openapi/wiki/v1/search_knowledge`，不会把
+凭证发送到浏览器。未配置凭证时，页面会显示可读的配置提示，而不会发起请求。
+
 This starter does not use `wrangler.jsonc`.
 
 ## Included Shape
