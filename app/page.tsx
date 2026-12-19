@@ -22,7 +22,7 @@ const IMA_SHARE_URL = "https://ima.qq.com/wiki/?shareId=88cc07b3d264d31cdb4d41ba
 const modules = ["全部", "识局", "自保", "借力", "站队", "用人", "成事", "退场", "守成", "翻盘"];
 const featuredTitles = ["沛公处置子婴", "郭嘉谏曹操待刘备", "孙膑围魏救赵", "魏文侯礼贤"];
 const quickThemes = ["新规难推", "人才去留", "坚持或止损", "关系修复", "应对挑战", "家庭沟通"];
-const topicOptions = ["规则信任", "人才去留", "资源分配", "关系修复", "胜后处置", "风险判断"];
+const topicOptions = ["规则信任", "人才去留", "资源分配", "关系修复", "胜后处置", "风险判断", "其他"];
 const directionOptions = ["不限", "稳健", "进取", "守势"];
 const actionWindows = ["七日", "一月", "一季"];
 const riskLevels = ["低", "中", "高"];
@@ -101,6 +101,7 @@ export default function Home() {
   const [activeModule, setActiveModule] = useState("全部");
   const [quickTheme, setQuickTheme] = useState("");
   const [topic, setTopic] = useState("规则信任");
+  const [customTopic, setCustomTopic] = useState("");
   const [direction, setDirection] = useState("稳健");
   const [actionWindow, setActionWindow] = useState("七日");
   const [riskLevel, setRiskLevel] = useState("低");
@@ -139,10 +140,11 @@ export default function Home() {
       setSearchError("先写下你正在迟疑的事，再开始搜索");
       return;
     }
+    const resolvedTopic = topic === "其他" ? customTopic.trim() || "其他（未填写具体主题）" : topic;
     const constrainedPrompt = [
       `我正在面对：${trimmedQuery}`,
       quickTheme && `场景线索：${quickTheme}`,
-      `处境主题：${topic}`,
+      `处境主题：${resolvedTopic}`,
       `处事倾向：${direction}`,
       `行动窗口：${actionWindow}`,
       `失误代价：${riskLevel}`,
@@ -196,7 +198,7 @@ export default function Home() {
             <div className="constraint-intro"><span>没有头绪？借一问起笔</span><small>先选最接近的处境，帮助回答收窄范围</small></div>
             <div className="quick-themes">{quickThemes.map((theme) => <button key={theme} type="button" className={quickTheme === theme ? "quick-theme active" : "quick-theme"} onClick={() => { setQuickTheme(theme); if (!query.trim()) setQuery(theme); }}>{theme}</button>)}</div>
             <div className="constraint-fields">
-              <label className="select-field" htmlFor="topic">处境主题 <small>自动研判也会参考文字线索</small><select id="topic" value={topic} onChange={(event) => setTopic(event.target.value)}>{topicOptions.map((option) => <option key={option}>{option}</option>)}</select></label>
+              <label className="select-field" htmlFor="topic">处境主题 <small>自动研判也会参考文字线索</small><select id="topic" value={topic} onChange={(event) => { setTopic(event.target.value); if (event.target.value !== "其他") setCustomTopic(""); }}>{topicOptions.map((option) => <option key={option}>{option}</option>)}</select>{topic === "其他" && <input className="custom-topic-input" value={customTopic} onChange={(event) => setCustomTopic(event.target.value)} placeholder="请输入你要面对的困境主题" aria-label="自定义困境主题" />}</label>
               <div className="constraint-pair">
                 <fieldset><legend>处事倾向</legend><div className="segmented-control">{directionOptions.map((option) => <button key={option} type="button" className={direction === option ? "segment active" : "segment"} onClick={() => setDirection(option)}>{option}</button>)}</div></fieldset>
                 <fieldset><legend>行动窗口</legend><div className="segmented-control">{actionWindows.map((option) => <button key={option} type="button" className={actionWindow === option ? "segment active" : "segment"} onClick={() => setActionWindow(option)}>{option}</button>)}</div></fieldset>
