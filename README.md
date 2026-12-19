@@ -18,7 +18,7 @@ npm run build
 
 ## ima 知识库接入
 
-页面将 ima 分享页嵌入为生成式问答入口。Client ID、API Key 和知识库 ID 仍只在服务端读取，不能使用
+页面将 ima 分享页作为生成式问答的跳转入口。Client ID、API Key 和知识库 ID 仍只在服务端读取，不能使用
 `NEXT_PUBLIC_` 前缀，也不要写入前端代码；本地 110 条案例只作为辅助参考。
 
 1. 在 [ima Agent Interface](https://ima.qq.com/agent-interface) 获取 Client ID 和 API Key。
@@ -30,7 +30,7 @@ IMA_OPENAPI_APIKEY=你的APIKey
 IMA_KNOWLEDGE_BASE_ID=你的知识库ID
 ```
 
-3. 重启 `npm run dev`，在页面输入问题并点击“在 ima 生成回答”。问题会复制到剪贴板，粘贴到嵌入的 ima 提问框后，由 ima 生成回答。
+3. 重启 `npm run dev`，在页面输入问题并点击“搜索答案”，页面会直接跳转到 ima 分享页，由 ima 生成回答。
 
 当前页面使用你提供的 ima 分享页作为生成式问答界面，不把凭证发送到浏览器。原有
 `/api/ima/search` 仍保留用于后续需要的资料召回，但不再作为主回答来源。

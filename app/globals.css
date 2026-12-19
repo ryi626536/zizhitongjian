@@ -94,18 +94,6 @@ button,input { font:inherit; } button { cursor:pointer; }
 .empty-seal { display:grid; place-items:center; width:52px; height:52px; margin:auto; color:var(--red); border:1px solid var(--red); font-size:27px; }
 .empty-state h3 { margin:20px 0 10px; font-size:22px; font-weight:600; }
 .empty-state p { max-width:400px; margin:auto; color:#777a70; font-size:13px; line-height:1.8; }
-.ima-panel { margin:0 0 22px; padding:18px 20px; border:1px solid rgba(165,67,53,.26); background:rgba(165,67,53,.045); }
-.ima-panel-heading { display:flex; justify-content:space-between; gap:12px; padding-bottom:11px; border-bottom:1px solid rgba(165,67,53,.18); color:var(--red); font-size:12px; letter-spacing:.14em; }
-.ima-panel-heading small { color:#999a8d; font-size:10px; letter-spacing:.05em; }
-.ima-results { display:grid; gap:12px; margin-top:13px; }
-.ima-results article { padding-left:12px; border-left:2px solid rgba(165,67,53,.4); }
-.ima-results strong { color:#4f554b; font-size:13px; font-weight:600; }
-.ima-results p { margin:5px 0 0; color:#73766d; font-size:12px; line-height:1.7; }
-.ima-error { margin:13px 0 0; color:var(--red); font-size:12px; line-height:1.7; }
-.ima-hint { margin:13px 0; color:#73766d; font-size:12px; line-height:1.7; }
-.ima-frame { display:block; width:100%; height:680px; border:1px solid rgba(80,80,64,.16); background:#fff; }
-.ima-open-link { display:inline-block; margin-top:11px; color:var(--red); font-size:11px; letter-spacing:.08em; text-decoration:none; }
-.ima-open-link:hover { text-decoration:underline; }
 @media (max-width:1050px) { .app-content { grid-template-columns:155px minmax(0,1fr); } .stat-rail { display:none; } }
 @media (max-width:720px) {
   .gate-brand { top:20px; left:20px; font-size:13px; }
@@ -138,7 +126,6 @@ button,input { font:inherit; } button { cursor:pointer; }
   .search-icon { display:none; }
   .search-row input { flex-basis:100%; height:50px; padding:0 6px; font-size:15px; }
   .search-row button { width:100%; min-height:48px; margin:0; padding:0 14px; }
-  .ima-frame { height:720px; }
   .search-meta { font-size:10px; }
   .results-heading { align-items:start; flex-direction:column; gap:8px; }
   .results-heading h2 { font-size:19px; }
