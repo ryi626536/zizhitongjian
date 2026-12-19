@@ -22,7 +22,7 @@ const IMA_SHARE_URL = "https://ima.qq.com/wiki/?shareId=88cc07b3d264d31cdb4d41ba
 const modules = ["全部", "识局", "自保", "借力", "站队", "用人", "成事", "退场", "守成", "翻盘"];
 const featuredTitles = ["沛公处置子婴", "郭嘉谏曹操待刘备", "孙膑围魏救赵", "魏文侯礼贤"];
 const quickThemes = ["新规难推", "人才去留", "坚持或止损", "关系修复", "应对挑战", "家庭沟通"];
-const topicOptions = ["规则信任", "人才去留", "资源分配", "关系修复", "胜后处置", "风险判断", "其他"];
+const topicOptions = ["自动研判", "规则信任", "人才去留", "资源分配", "关系修复", "胜后处置", "风险判断", "其他"];
 const directionOptions = ["不限", "稳健", "进取", "守势"];
 const actionWindows = ["七日", "一月", "一季"];
 const riskLevels = ["低", "中", "高"];
@@ -68,6 +68,43 @@ function preview(text: string, length = 118) {
   return text.length > length ? `${text.slice(0, length)}…` : text;
 }
 
+async function copyPrompt(text: string) {
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.readOnly = true;
+  textarea.style.position = "fixed";
+  textarea.style.top = "0";
+  textarea.style.left = "0";
+  textarea.style.width = "1px";
+  textarea.style.height = "1px";
+  textarea.style.padding = "0";
+  textarea.style.border = "0";
+  textarea.style.opacity = "0.01";
+  textarea.style.fontSize = "16px";
+  textarea.style.zIndex = "-1";
+  document.body.appendChild(textarea);
+  textarea.focus({ preventScroll: true });
+  textarea.select();
+  textarea.setSelectionRange(0, textarea.value.length);
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } catch {
+    copied = false;
+  }
+  document.body.removeChild(textarea);
+  if (copied) return true;
+  if (window.isSecureContext && navigator.clipboard) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 function EntryCard({ entry, rank }: { entry: Entry; rank: number }) {
   return (
     <article className="entry-card">
@@ -100,11 +137,11 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [activeModule, setActiveModule] = useState("全部");
   const [quickTheme, setQuickTheme] = useState("");
-  const [topic, setTopic] = useState("规则信任");
+  const [topic, setTopic] = useState("自动研判");
   const [customTopic, setCustomTopic] = useState("");
-  const [direction, setDirection] = useState("稳健");
+  const [direction, setDirection] = useState("不限");
   const [actionWindow, setActionWindow] = useState("七日");
-  const [riskLevel, setRiskLevel] = useState("低");
+  const [riskLevel, setRiskLevel] = useState("中");
   const [searchError, setSearchError] = useState("");
 
   useEffect(() => {
@@ -140,7 +177,7 @@ export default function Home() {
       setSearchError("先写下你正在迟疑的事，再开始搜索");
       return;
     }
-    const resolvedTopic = topic === "其他" ? customTopic.trim() || "其他（未填写具体主题）" : topic;
+    const resolvedTopic = topic === "自动研判" ? "自动研判（请从问题中提取主题）" : topic === "其他" ? customTopic.trim() || "其他（未填写具体主题）" : topic;
     const constrainedPrompt = [
       `我正在面对：${trimmedQuery}`,
       quickTheme && `场景线索：${quickTheme}`,
@@ -151,9 +188,9 @@ export default function Home() {
       "请结合《资治通鉴》中的历史案例回答：先判断局面，再给出按先后顺序排列的下一步；如果条件不足，请明确指出不要贸然行动。",
     ].filter(Boolean).join("\n");
     try {
-      await navigator.clipboard.writeText(constrainedPrompt);
+      await copyPrompt(constrainedPrompt);
     } catch {
-      // Clipboard permission may be unavailable; the ima page remains usable.
+      // The ima page remains usable even if the browser blocks clipboard access.
     }
     window.location.assign(IMA_SHARE_URL);
   };
@@ -192,11 +229,13 @@ export default function Home() {
         <section className="main-column">
           <div className="hero-copy"><p className="eyebrow">写下你正在迟疑的事</p><h1>借千年一鉴，<br /><span>照眼前一步。</span></h1><p>从真实史事中，匹配相似处境、关键抉择与代价，给出一条能执行、能复核，也允许停止的下一步。</p></div>
           <div className="search-panel">
-            <label htmlFor="search">你正为何事迟疑？</label>
-            <div className="search-row"><span className="search-icon" aria-hidden="true">⌕</span><input id="search" value={query} onChange={(event) => { setQuery(event.target.value); setSearchError(""); }} placeholder="例如：项目投入很多却不见效，该坚持还是止损？" aria-label="输入你正在迟疑的问题" /><button type="button" onClick={searchAnswer}>搜索答案 ↗</button></div>
+            <label htmlFor="search">我的疑问</label>
+            <textarea id="search" className="question-input" value={query} onChange={(event) => { setQuery(event.target.value); setSearchError(""); }} placeholder="例如：我接手团队三个月，规定一直推不动。大家表面答应，实际仍按旧办法做。我担心强硬推进会失去信任，应该先从哪里入手？" maxLength={800} aria-label="输入你的疑问" />
             {searchError && <p className="search-error" role="alert">{searchError}</p>}
-            <div className="constraint-intro"><span>没有头绪？借一问起笔</span><small>先选最接近的处境，帮助回答收窄范围</small></div>
+            <div className="question-meta"><span>建议 20–300 字 · 请勿填写密码等敏感信息</span><span>{query.length} / 800</span></div>
+            <div className="constraint-intro"><span>没有头绪？借一问起笔</span></div>
             <div className="quick-themes">{quickThemes.map((theme) => <button key={theme} type="button" className={quickTheme === theme ? "quick-theme active" : "quick-theme"} onClick={() => { setQuickTheme(theme); if (!query.trim()) setQuery(theme); }}>{theme}</button>)}</div>
+            <div className="constraint-divider" />
             <div className="constraint-fields">
               <label className="select-field" htmlFor="topic">处境主题 <small>自动研判也会参考文字线索</small><select id="topic" value={topic} onChange={(event) => { setTopic(event.target.value); if (event.target.value !== "其他") setCustomTopic(""); }}>{topicOptions.map((option) => <option key={option}>{option}</option>)}</select>{topic === "其他" && <input className="custom-topic-input" value={customTopic} onChange={(event) => setCustomTopic(event.target.value)} placeholder="请输入你要面对的困境主题" aria-label="自定义困境主题" />}</label>
               <div className="constraint-pair">
@@ -205,7 +244,7 @@ export default function Home() {
               </div>
               <fieldset className="risk-field"><legend><span>失误代价</span><small>高风险会增加边界提示</small></legend><div className="segmented-control">{riskLevels.map((option) => <button key={option} type="button" className={riskLevel === option ? "segment active" : "segment"} onClick={() => setRiskLevel(option)}>{option}</button>)}</div></fieldset>
             </div>
-            <div className="search-meta"><span>约束条件会自动复制，进入 ima 后可直接粘贴提问</span><span>{entries.length || 110} 条案例</span></div>
+            <button type="button" className="search-submit" onClick={searchAnswer}><span aria-hidden="true">✧</span> 检索史事，生成鉴言 <span aria-hidden="true">→</span></button>
           </div>
           <section className="module-filter" aria-label="按模块筛选"><div className="module-filter-heading"><span>九大模块</span><small>和历史案例一起浏览</small></div><nav>{modules.map((module) => <button key={module} type="button" className={activeModule === module ? "module-button active" : "module-button"} onClick={() => setActiveModule(module)}><span>{module}</span>{module !== "全部" && <small>{moduleCounts[module] ?? 0}</small>}</button>)}</nav></section>
           <div className="results-heading"><div><p className="eyebrow">{query ? "检索结果" : "先看几条"}</p><h2>{activeModule === "全部" ? "可供借鉴的历史动作" : `${activeModule} · 可供借鉴的历史动作`}</h2></div><span>{query ? `${filteredEntries.length} 条相近案例` : "输入困局开始检索"}</span></div>
