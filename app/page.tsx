@@ -125,12 +125,13 @@ export default function Home() {
 
   const moduleCounts = useMemo(() => Object.fromEntries(modules.slice(1).map((module) => [module, entries.filter((entry) => entry.module === module).length])), [entries]);
 
-  const openIma = async () => {
+  const searchAnswer = async () => {
     const trimmedQuery = query.trim();
     if (!trimmedQuery) {
       setImaError("先写下你正在迟疑的事");
       return;
     }
+    setQuery(trimmedQuery);
     setImaError("");
     setImaOpen(true);
     try {
@@ -179,10 +180,10 @@ export default function Home() {
         </aside>
         <section className="main-column">
           <div className="hero-copy"><p className="eyebrow">写下你正在迟疑的事</p><h1>借千年一鉴，<br /><span>照眼前一步。</span></h1><p>从真实史事中，匹配相似处境、关键抉择与代价，给出一条能执行、能复核，也允许停止的下一步。</p></div>
-          <div className="search-panel"><label htmlFor="search">你正为何事迟疑？</label><div className="search-row"><span className="search-icon" aria-hidden="true">⌕</span><input id="search" value={query} onChange={(event) => { setQuery(event.target.value); setImaOpen(false); setImaCopied(false); setImaError(""); }} placeholder="例如：项目投入很多却不见效，该坚持还是止损？" /><button type="button" onClick={() => setQuery(query.trim())}>查看历史案例 ↗</button></div><div className="search-actions"><button type="button" className="ima-button" onClick={openIma}>在 ima 生成回答 ↗</button></div><div className="search-meta"><span>历史案例检索 · 生成式回答由 ima 提供</span><span>{entries.length || 110} 条案例</span></div></div>
+          <div className="search-panel"><label htmlFor="search">你正为何事迟疑？</label><div className="search-row"><span className="search-icon" aria-hidden="true">⌕</span><input id="search" value={query} onChange={(event) => { setQuery(event.target.value); setImaOpen(false); setImaCopied(false); setImaError(""); }} placeholder="例如：项目投入很多却不见效，该坚持还是止损？" aria-label="输入你正在迟疑的问题" /><button type="button" onClick={searchAnswer}>搜索答案 ↗</button></div><div className="search-meta"><span>历史案例检索 + ima 生成式回答</span><span>{entries.length || 110} 条案例</span></div></div>
           <div className="results-heading"><div><p className="eyebrow">{query ? "检索结果" : "先看几条"}</p><h2>{activeModule === "全部" ? "可供借鉴的历史动作" : `${activeModule} · 可供借鉴的历史动作`}</h2></div><span>{query ? `${filteredEntries.length} 条相近案例` : "输入困局开始检索"}</span></div>
           {imaOpen && <section className="ima-panel" aria-live="polite"><div className="ima-panel-heading"><span>ima 生成式问答</span><small>{imaCopied ? "问题已复制" : "请在下方输入框粘贴问题"}</small></div>{imaError && <p className="ima-error">{imaError}</p>}<p className="ima-hint">{imaCopied ? "问题已复制到剪贴板，粘贴到 ima 输入框后提交；回答将由 ima 知识库生成。" : "请把上方问题复制到 ima 的提问框中。"}</p><iframe className="ima-frame" title="ima 资治通鉴智库生成式问答" src={IMA_SHARE_URL} loading="lazy" allow="clipboard-write" /><a className="ima-open-link" href={IMA_SHARE_URL} target="_blank" rel="noreferrer">如果嵌入区无法使用，在新窗口打开 ima ↗</a></section>}
-          {query && filteredEntries.length === 0 && !imaOpen ? <div className="empty-state"><span className="empty-seal">鉴</span><h3>本地历史案例暂无直接匹配</h3><p>可以换一种说法，或点击“在 ima 生成回答”，让 ima 根据知识库生成回答。</p></div> : <div className="entry-grid">{filteredEntries.map((entry, index) => <EntryCard key={entry.id} entry={entry} rank={index + 1} />)}</div>}
+          {query && filteredEntries.length === 0 && !imaOpen ? <div className="empty-state"><span className="empty-seal">鉴</span><h3>本地历史案例暂无直接匹配</h3><p>可以换一种说法，或点击“搜索答案”，让 ima 根据知识库生成回答。</p></div> : <div className="entry-grid">{filteredEntries.map((entry, index) => <EntryCard key={entry.id} entry={entry} rank={index + 1} />)}</div>}
         </section>
         <aside className="stat-rail"><div className="vertical-mark">以史为鉴<br /><span>照见当下</span></div><div className="stat"><strong>294</strong><span>卷</span><small>司马光编年通史</small></div><div className="stat"><strong>1362</strong><span>年</span><small>上起战国 · 下迄五代</small></div><div className="stat"><strong>110</strong><span>则</span><small>独立深读历史案例</small></div></aside>
       </div>
