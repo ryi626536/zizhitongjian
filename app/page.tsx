@@ -21,6 +21,11 @@ const ACCESS_CODE = "369";
 const IMA_SHARE_URL = "https://ima.qq.com/wiki/?shareId=88cc07b3d264d31cdb4d41bafc74b48addb73e92f5ed521d43a4e0417fddf835";
 const modules = ["全部", "识局", "自保", "借力", "站队", "用人", "成事", "退场", "守成", "翻盘"];
 const featuredTitles = ["沛公处置子婴", "郭嘉谏曹操待刘备", "孙膑围魏救赵", "魏文侯礼贤"];
+const quickThemes = ["新规难推", "人才去留", "坚持或止损", "关系修复", "应对挑战", "家庭沟通"];
+const topicOptions = ["规则信任", "人才去留", "资源分配", "关系修复", "胜后处置", "风险判断"];
+const directionOptions = ["不限", "稳健", "进取", "守势"];
+const actionWindows = ["七日", "一月", "一季"];
+const riskLevels = ["低", "中", "高"];
 
 function normalize(text: string) {
   return text.toLocaleLowerCase().replace(/[“”‘’。、，；：？！「」『』（）()\s]/gu, "");
@@ -94,6 +99,12 @@ export default function Home() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [query, setQuery] = useState("");
   const [activeModule, setActiveModule] = useState("全部");
+  const [quickTheme, setQuickTheme] = useState("");
+  const [topic, setTopic] = useState("规则信任");
+  const [direction, setDirection] = useState("稳健");
+  const [actionWindow, setActionWindow] = useState("七日");
+  const [riskLevel, setRiskLevel] = useState("低");
+  const [searchError, setSearchError] = useState("");
 
   useEffect(() => {
     fetch("/data/entries.json").then((response) => response.json()).then((data: Entry[]) => setEntries(data)).catch(() => setEntries([]));
@@ -122,7 +133,26 @@ export default function Home() {
 
   const moduleCounts = useMemo(() => Object.fromEntries(modules.slice(1).map((module) => [module, entries.filter((entry) => entry.module === module).length])), [entries]);
 
-  const searchAnswer = () => {
+  const searchAnswer = async () => {
+    const trimmedQuery = query.trim();
+    if (!trimmedQuery) {
+      setSearchError("先写下你正在迟疑的事，再开始搜索");
+      return;
+    }
+    const constrainedPrompt = [
+      `我正在面对：${trimmedQuery}`,
+      quickTheme && `场景线索：${quickTheme}`,
+      `处境主题：${topic}`,
+      `处事倾向：${direction}`,
+      `行动窗口：${actionWindow}`,
+      `失误代价：${riskLevel}`,
+      "请结合《资治通鉴》中的历史案例回答：先判断局面，再给出按先后顺序排列的下一步；如果条件不足，请明确指出不要贸然行动。",
+    ].filter(Boolean).join("\n");
+    try {
+      await navigator.clipboard.writeText(constrainedPrompt);
+    } catch {
+      // Clipboard permission may be unavailable; the ima page remains usable.
+    }
     window.location.assign(IMA_SHARE_URL);
   };
 
@@ -157,14 +187,25 @@ export default function Home() {
         <button type="button" className="lock-button" onClick={() => { window.sessionStorage.removeItem("tongjian-unlocked"); setUnlocked(false); }}>锁定</button>
       </header>
       <div className="app-content">
-        <aside className="sidebar">
-          <p className="side-kicker">九大模块</p>
-          <nav aria-label="按模块筛选">{modules.map((module) => <button key={module} type="button" className={activeModule === module ? "module-button active" : "module-button"} onClick={() => setActiveModule(module)}><span>{module}</span>{module !== "全部" && <small>{moduleCounts[module] ?? 0}</small>}</button>)}</nav>
-          <div className="sidebar-quote">“以史为镜，<br />可以知兴替。”<small>—— 唐太宗</small></div>
-        </aside>
         <section className="main-column">
           <div className="hero-copy"><p className="eyebrow">写下你正在迟疑的事</p><h1>借千年一鉴，<br /><span>照眼前一步。</span></h1><p>从真实史事中，匹配相似处境、关键抉择与代价，给出一条能执行、能复核，也允许停止的下一步。</p></div>
-          <div className="search-panel"><label htmlFor="search">你正为何事迟疑？</label><div className="search-row"><span className="search-icon" aria-hidden="true">⌕</span><input id="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="例如：项目投入很多却不见效，该坚持还是止损？" aria-label="输入你正在迟疑的问题" /><button type="button" onClick={searchAnswer}>搜索答案 ↗</button></div><div className="search-meta"><span>本地案例参考 · 点击后进入 ima 生成式问答</span><span>{entries.length || 110} 条案例</span></div></div>
+          <div className="search-panel">
+            <label htmlFor="search">你正为何事迟疑？</label>
+            <div className="search-row"><span className="search-icon" aria-hidden="true">⌕</span><input id="search" value={query} onChange={(event) => { setQuery(event.target.value); setSearchError(""); }} placeholder="例如：项目投入很多却不见效，该坚持还是止损？" aria-label="输入你正在迟疑的问题" /><button type="button" onClick={searchAnswer}>搜索答案 ↗</button></div>
+            {searchError && <p className="search-error" role="alert">{searchError}</p>}
+            <div className="constraint-intro"><span>没有头绪？借一问起笔</span><small>先选最接近的处境，帮助回答收窄范围</small></div>
+            <div className="quick-themes">{quickThemes.map((theme) => <button key={theme} type="button" className={quickTheme === theme ? "quick-theme active" : "quick-theme"} onClick={() => { setQuickTheme(theme); if (!query.trim()) setQuery(theme); }}>{theme}</button>)}</div>
+            <div className="constraint-fields">
+              <label className="select-field" htmlFor="topic">处境主题 <small>自动研判也会参考文字线索</small><select id="topic" value={topic} onChange={(event) => setTopic(event.target.value)}>{topicOptions.map((option) => <option key={option}>{option}</option>)}</select></label>
+              <div className="constraint-pair">
+                <fieldset><legend>处事倾向</legend><div className="segmented-control">{directionOptions.map((option) => <button key={option} type="button" className={direction === option ? "segment active" : "segment"} onClick={() => setDirection(option)}>{option}</button>)}</div></fieldset>
+                <fieldset><legend>行动窗口</legend><div className="segmented-control">{actionWindows.map((option) => <button key={option} type="button" className={actionWindow === option ? "segment active" : "segment"} onClick={() => setActionWindow(option)}>{option}</button>)}</div></fieldset>
+              </div>
+              <fieldset className="risk-field"><legend><span>失误代价</span><small>高风险会增加边界提示</small></legend><div className="segmented-control">{riskLevels.map((option) => <button key={option} type="button" className={riskLevel === option ? "segment active" : "segment"} onClick={() => setRiskLevel(option)}>{option}</button>)}</div></fieldset>
+            </div>
+            <div className="search-meta"><span>约束条件会自动复制，进入 ima 后可直接粘贴提问</span><span>{entries.length || 110} 条案例</span></div>
+          </div>
+          <section className="module-filter" aria-label="按模块筛选"><div className="module-filter-heading"><span>九大模块</span><small>和历史案例一起浏览</small></div><nav>{modules.map((module) => <button key={module} type="button" className={activeModule === module ? "module-button active" : "module-button"} onClick={() => setActiveModule(module)}><span>{module}</span>{module !== "全部" && <small>{moduleCounts[module] ?? 0}</small>}</button>)}</nav></section>
           <div className="results-heading"><div><p className="eyebrow">{query ? "检索结果" : "先看几条"}</p><h2>{activeModule === "全部" ? "可供借鉴的历史动作" : `${activeModule} · 可供借鉴的历史动作`}</h2></div><span>{query ? `${filteredEntries.length} 条相近案例` : "输入困局开始检索"}</span></div>
           {query && filteredEntries.length === 0 ? <div className="empty-state"><span className="empty-seal">鉴</span><h3>本地历史案例暂无直接匹配</h3><p>点击“搜索答案”后，将直接进入 ima 知识库生成回答。</p></div> : <div className="entry-grid">{filteredEntries.map((entry, index) => <EntryCard key={entry.id} entry={entry} rank={index + 1} />)}</div>}
         </section>
