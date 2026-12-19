@@ -145,7 +145,7 @@ export default function Home() {
   const [searchError, setSearchError] = useState("");
 
   useEffect(() => {
-    fetch("/data/entries.json").then((response) => response.json()).then((data: Entry[]) => setEntries(data)).catch(() => setEntries([]));
+    fetch("./data/entries.json").then((response) => response.json()).then((data: Entry[]) => setEntries(data)).catch(() => setEntries([]));
   }, []);
 
   const unlock = () => {
