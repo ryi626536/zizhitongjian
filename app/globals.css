@@ -96,14 +96,14 @@ button,input { font:inherit; } button { cursor:pointer; }
 .entry-card h3 { margin:17px 0 10px; font-size:22px; font-weight:600; letter-spacing:.08em; }
 .tag-row { display:flex; flex-wrap:wrap; gap:6px; }
 .tag-row span { padding:4px 7px; color:#7d8075; background:rgba(115,121,100,.09); font-size:10px; letter-spacing:.04em; }
-.entry-scene { min-height:54px; margin:16px 0; color:#5d6258; font-size:14px; line-height:1.85; }
+.entry-scene { min-height:54px; margin:16px 0; color:#5d6258; font-size:14px; line-height:1.85; white-space:pre-wrap; overflow-wrap:anywhere; }
 .action-strip { padding:12px 0 2px 12px; border-left:2px solid rgba(165,67,53,.55); }
 .action-strip span,.detail-copy strong { display:block; margin-bottom:4px; color:var(--red); font-size:10px; letter-spacing:.15em; }
-.action-strip p { margin:0; color:#676b62; font-size:12px; line-height:1.75; }
+.action-strip p { margin:0; color:#676b62; font-size:12px; line-height:1.75; white-space:pre-wrap; overflow-wrap:anywhere; }
 .entry-card details { margin-top:15px; border-top:1px solid rgba(80,80,64,.13); padding-top:11px; }
 .entry-card summary { color:#777a70; cursor:pointer; font-size:11px; letter-spacing:.12em; }
 .detail-copy { margin-top:14px; color:#656960; font-size:12px; line-height:1.8; }
-.detail-copy p { margin:0 0 12px; }
+.detail-copy p { margin:0 0 12px; white-space:pre-wrap; overflow-wrap:anywhere; }
 .detail-copy strong { margin-bottom:3px; }
 .stat-rail { display:flex; flex-direction:column; align-items:stretch; }
 .vertical-mark { margin-bottom:65px; padding-left:20px; border-left:2px solid rgba(165,67,53,.5); color:#777a70; writing-mode:vertical-rl; font-size:13px; letter-spacing:.28em; line-height:2.4; }

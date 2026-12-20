@@ -63,11 +63,6 @@ function scoreEntry(entry: Entry, query: string) {
   return score;
 }
 
-function preview(text: string, length = 118) {
-  if (!text) return "暂无摘要";
-  return text.length > length ? `${text.slice(0, length)}…` : text;
-}
-
 async function copyPrompt(text: string) {
   const textarea = document.createElement("textarea");
   textarea.value = text;
@@ -115,14 +110,18 @@ function EntryCard({ entry, rank }: { entry: Entry; rank: number }) {
       </div>
       <h3>{entry.title}</h3>
       <div className="tag-row">{entry.tags.slice(0, 4).map((tag) => <span key={tag}>{tag}</span>)}</div>
-      <p className="entry-scene">{preview(entry.modernScene, 155)}</p>
-      <div className="action-strip"><span>历史动作</span><p>{preview(entry.steps || entry.logic, 180)}</p></div>
+      <p className="entry-scene">{entry.modernScene || "暂无场景描述"}</p>
+      <div className="action-strip"><span>历史动作</span><p>{entry.steps || entry.logic || "暂无动作记录"}</p></div>
       <details>
-        <summary>展开这条案例</summary>
+        <summary>展开完整内容（原文、译文与分析）</summary>
         <div className="detail-copy">
+          {entry.modernScene && <p><strong>场景描述</strong>{entry.modernScene}</p>}
+          {entry.steps && <p><strong>历史动作</strong>{entry.steps}</p>}
           {entry.logic && <p><strong>决策逻辑</strong>{entry.logic}</p>}
           {entry.historicalPrototype && <p><strong>历史原型</strong>{entry.historicalPrototype}</p>}
+          {entry.original && <p><strong>原文</strong>{entry.original}</p>}
           {entry.translation && <p><strong>译文</strong>{entry.translation}</p>}
+          {entry.source && <p><strong>出处</strong>{entry.source}</p>}
         </div>
       </details>
     </article>
@@ -163,10 +162,11 @@ export default function Home() {
     const scoped = activeModule === "全部" ? entries : entries.filter((entry) => entry.module === activeModule);
     const scored = scoped.map((entry) => ({ entry, score: scoreEntry(entry, query) }));
     if (!query.trim()) {
-      const featured = featuredTitles.map((title) => scored.find((item) => item.entry.title === title)?.entry).filter((entry): entry is Entry => Boolean(entry));
-      return featured.length ? featured : scoped.slice(0, 4);
+      const featured = featuredTitles.map((title) => scoped.find((entry) => entry.title === title)).filter((entry): entry is Entry => Boolean(entry));
+      const featuredIds = new Set(featured.map((entry) => entry.id));
+      return [...featured, ...scoped.filter((entry) => !featuredIds.has(entry.id))];
     }
-    return scored.filter((item) => item.score > 0).sort((a, b) => b.score - a.score).slice(0, 12).map((item) => item.entry);
+    return scored.filter((item) => item.score > 0).sort((a, b) => b.score - a.score).map((item) => item.entry);
   }, [activeModule, entries, query]);
 
   const moduleCounts = useMemo(() => Object.fromEntries(modules.slice(1).map((module) => [module, entries.filter((entry) => entry.module === module).length])), [entries]);
@@ -247,7 +247,7 @@ export default function Home() {
             <button type="button" className="search-submit" onClick={searchAnswer}><span aria-hidden="true">✧</span> 检索史事，生成鉴言 <span aria-hidden="true">→</span></button>
           </div>
           <section className="module-filter" aria-label="按模块筛选"><div className="module-filter-heading"><span>九大模块</span><small>和历史案例一起浏览</small></div><nav>{modules.map((module) => <button key={module} type="button" className={activeModule === module ? "module-button active" : "module-button"} onClick={() => setActiveModule(module)}><span>{module}</span>{module !== "全部" && <small>{moduleCounts[module] ?? 0}</small>}</button>)}</nav></section>
-          <div className="results-heading"><div><p className="eyebrow">{query ? "检索结果" : "先看几条"}</p><h2>{activeModule === "全部" ? "可供借鉴的历史动作" : `${activeModule} · 可供借鉴的历史动作`}</h2></div><span>{query ? `${filteredEntries.length} 条相近案例` : "输入困局开始检索"}</span></div>
+          <div className="results-heading"><div><p className="eyebrow">{query ? "检索结果" : "全部案例"}</p><h2>{activeModule === "全部" ? "可供借鉴的历史动作" : `${activeModule} · 可供借鉴的历史动作`}</h2></div><span>{query ? `${filteredEntries.length} 条相近案例` : `${filteredEntries.length} 条案例`}</span></div>
           {query && filteredEntries.length === 0 ? <div className="empty-state"><span className="empty-seal">鉴</span><h3>本地历史案例暂无直接匹配</h3><p>点击“搜索答案”后，将直接进入 ima 知识库生成回答。</p></div> : <div className="entry-grid">{filteredEntries.map((entry, index) => <EntryCard key={entry.id} entry={entry} rank={index + 1} />)}</div>}
         </section>
         <aside className="stat-rail"><div className="vertical-mark">以史为鉴<br /><span>照见当下</span></div><div className="stat"><strong>294</strong><span>卷</span><small>司马光编年通史</small></div><div className="stat"><strong>1362</strong><span>年</span><small>上起战国 · 下迄五代</small></div><div className="stat"><strong>110</strong><span>则</span><small>独立深读历史案例</small></div></aside>
