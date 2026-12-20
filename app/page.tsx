@@ -17,6 +17,11 @@ type Entry = {
   searchable: string;
 };
 
+type ImaNotice = {
+  prompt: string;
+  copied: boolean;
+};
+
 const ACCESS_CODE = "369";
 const IMA_SHARE_URL = "https://ima.qq.com/wiki/?shareId=88cc07b3d264d31cdb4d41bafc74b48addb73e92f5ed521d43a4e0417fddf835";
 const modules = ["全部", "识局", "自保", "借力", "站队", "用人", "成事", "退场", "守成", "翻盘"];
@@ -142,6 +147,7 @@ export default function Home() {
   const [actionWindow, setActionWindow] = useState("七日");
   const [riskLevel, setRiskLevel] = useState("中");
   const [searchError, setSearchError] = useState("");
+  const [imaNotice, setImaNotice] = useState<ImaNotice | null>(null);
 
   useEffect(() => {
     fetch("./data/entries.json").then((response) => response.json()).then((data: Entry[]) => setEntries(data)).catch(() => setEntries([]));
@@ -187,11 +193,22 @@ export default function Home() {
       `失误代价：${riskLevel}`,
       "请结合《资治通鉴》中的历史案例回答：先判断局面，再给出按先后顺序排列的下一步；如果条件不足，请明确指出不要贸然行动。",
     ].filter(Boolean).join("\n");
+    let copied = false;
     try {
-      await copyPrompt(constrainedPrompt);
+      copied = await copyPrompt(constrainedPrompt);
     } catch {
-      // The ima page remains usable even if the browser blocks clipboard access.
+      copied = false;
     }
+    setImaNotice({ prompt: constrainedPrompt, copied });
+  };
+
+  const copyAgain = async () => {
+    if (!imaNotice) return;
+    const copied = await copyPrompt(imaNotice.prompt);
+    setImaNotice({ ...imaNotice, copied });
+  };
+
+  const goToIma = () => {
     window.location.assign(IMA_SHARE_URL);
   };
 
@@ -252,6 +269,20 @@ export default function Home() {
         </section>
         <aside className="stat-rail"><div className="vertical-mark">以史为鉴<br /><span>照见当下</span></div><div className="stat"><strong>294</strong><span>卷</span><small>司马光编年通史</small></div><div className="stat"><strong>1362</strong><span>年</span><small>上起战国 · 下迄五代</small></div><div className="stat"><strong>110</strong><span>则</span><small>独立深读历史案例</small></div></aside>
       </div>
+      {imaNotice && <div className="ima-notice-backdrop">
+        <section className="ima-notice" role="dialog" aria-modal="true" aria-labelledby="ima-notice-title">
+          <div className={imaNotice.copied ? "ima-notice-symbol success" : "ima-notice-symbol warning"}>{imaNotice.copied ? "✓" : "!"}</div>
+          <p className="eyebrow">即将前往 ima 知识库</p>
+          <h2 id="ima-notice-title">{imaNotice.copied ? "问题已复制" : "自动复制未成功"}</h2>
+          <p className="ima-notice-copy">{imaNotice.copied ? "问题已复制，可粘贴至 ima 知识库问答。" : "浏览器未允许自动复制，请先复制下方问题，再粘贴至 ima 知识库问答。"}</p>
+          {!imaNotice.copied && <textarea className="copy-fallback" readOnly value={imaNotice.prompt} onFocus={(event) => event.currentTarget.select()} aria-label="待复制的问题" />}
+          <div className="ima-notice-actions">
+            <button type="button" className="ima-notice-secondary" onClick={() => setImaNotice(null)}>返回页面</button>
+            {!imaNotice.copied && <button type="button" className="ima-notice-secondary" onClick={copyAgain}>重新复制</button>}
+            <button type="button" className="ima-notice-primary" onClick={goToIma}>前往 ima 知识库 <span aria-hidden="true">→</span></button>
+          </div>
+        </section>
+      </div>}
     </main>
   );
 }
